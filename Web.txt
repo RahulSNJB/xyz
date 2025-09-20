@@ -1,0 +1,180 @@
+// App.js — self-contained Dashboard with no external chart libs
+import React, { useEffect, useMemo, useState } from "react";
+import CountUp from "react-countup";
+
+export default function SellPilotDashboard() {
+  const [route, setRoute] = useState("dashboard");
+  const [theme, setTheme] = useState("light");
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setLoaded(true), 60);
+    return () => clearTimeout(t);
+  }, []);
+
+  const kpis = useMemo(
+    () => [
+      { id: "sales", title: "Total Sales", value: 1250, delta: 8.6, icon: "📊" },
+      { id: "new", title: "New Customer", value: 234, delta: -2.4, icon: "👤" },
+      { id: "returns", title: "Return Products", value: 14, delta: -12.4, icon: "♻️" },
+      { id: "revenue", title: "Total Revenue", value: 4800000, delta: 6.2, icon: "💰" },
+    ],
+    []
+  );
+
+  const weekly = useMemo(
+    () => [
+      { day: "Mon", rev: 42 },
+      { day: "Tue", rev: 54 },
+      { day: "Wed", rev: 38 },
+      { day: "Thu", rev: 65 },
+      { day: "Fri", rev: 72 },
+      { day: "Sat", rev: 88 },
+      { day: "Sun", rev: 120 },
+    ],
+    []
+  );
+
+  const orders = useMemo(
+    () =>
+      new Array(5).fill(0).map((_, i) => ({
+        id: `OD${2300 + i}`,
+        date: `2025-09-${10 + i}`,
+        customer: ["Meena", "Ravi", "Asha", "John", "Lina"][i],
+        status: i % 2 === 0 ? "Pending" : "Completed",
+        total: Math.floor(Math.random() * 900) + 100,
+      })),
+    []
+  );
+
+  const maxRev = Math.max(...weekly.map((d) => d.rev));
+
+  return (
+    <div
+      className={`min-h-screen font-sans ${
+        theme === "dark" ? "bg-[#0B1220] text-white" : "bg-[#F6F7FB] text-[#0F172A]"
+      }`}
+    >
+      <div className="max-w-screen-xl mx-auto grid grid-cols-[220px_1fr] gap-6 p-6">
+        {/* Sidebar */}
+        <aside className="rounded-2xl bg-white shadow p-4">
+          <div className="mb-6 font-bold">📦 SellPilot</div>
+          {["dashboard", "analytics", "customers", "settings"].map((key) => (
+            <button
+              key={key}
+              onClick={() => setRoute(key)}
+              className={`block w-full text-left px-3 py-2 rounded-xl mb-1 ${
+                route === key ? "bg-[#0B0D12] text-white" : "hover:bg-gray-100"
+              }`}
+            >
+              {key}
+            </button>
+          ))}
+        </aside>
+
+        {/* Main */}
+        <main>
+          {/* Topbar */}
+          <div className="flex justify-between items-center mb-6 p-3 rounded-full bg-white shadow-sm">
+            <input
+              placeholder="🔍 Search product"
+              className="w-64 rounded-full py-2 px-4 text-sm bg-gray-50"
+            />
+            <button
+              onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+              className="p-2 rounded-lg bg-gray-100"
+            >
+              {theme === "light" ? "🌙" : "☀️"}
+            </button>
+          </div>
+
+          {/* KPI cards */}
+          <div className="grid grid-cols-4 gap-4 mb-6">
+            {kpis.map((k) => (
+              <div
+                key={k.id}
+                className="bg-white p-5 rounded-2xl shadow border border-gray-200"
+              >
+                <div className="flex justify-between">
+                  <div>
+                    <div className="text-xs text-gray-500">{k.title}</div>
+                    <div className="mt-2 text-2xl font-bold">
+                      <CountUp end={k.value} duration={1} separator="," />
+                    </div>
+                  </div>
+                  <div>{k.icon}</div>
+                </div>
+                <div className="mt-2">
+                  <span
+                    className={`text-xs px-2 py-1 rounded-full ${
+                      k.delta >= 0
+                        ? "bg-green-100 text-green-700"
+                        : "bg-red-100 text-red-700"
+                    }`}
+                  >
+                    {k.delta >= 0 ? `↑ ${k.delta}%` : `↓ ${Math.abs(k.delta)}%`}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Revenue Analytics (custom bar chart) */}
+          <div className="bg-white p-6 rounded-2xl shadow mb-6">
+            <div className="mb-4 font-semibold">Revenue Analytics</div>
+            <div className="flex items-end gap-3 h-40">
+              {weekly.map((d) => (
+                <div key={d.day} className="flex flex-col items-center flex-1">
+                  <div
+                    className={`w-8 rounded-t ${
+                      d.day === "Sun" ? "bg-violet-500" : "bg-violet-200"
+                    }`}
+                    style={{ height: `${(d.rev / maxRev) * 100}%` }}
+                  ></div>
+                  <div className="text-xs mt-1">{d.day}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Recent Orders */}
+          <div className="bg-white p-6 rounded-2xl shadow">
+            <div className="mb-3 font-semibold">Recent Orders</div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-gray-500 text-left">
+                  <th>ID</th>
+                  <th>Date</th>
+                  <th>Customer</th>
+                  <th>Status</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((o) => (
+                  <tr key={o.id} className="border-t">
+                    <td>{o.id}</td>
+                    <td>{o.date}</td>
+                    <td>{o.customer}</td>
+                    <td>
+                      <span
+                        className={`px-2 py-1 rounded-full text-xs ${
+                          o.status === "Pending"
+                            ? "bg-yellow-100 text-yellow-700"
+                            : "bg-green-100 text-green-700"
+                        }`}
+                      >
+                        {o.status}
+                      </span>
+                    </td>
+                    <td>₹{o.total}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
